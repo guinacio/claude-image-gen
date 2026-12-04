@@ -7,7 +7,7 @@ prompt recipe, which lives in `prompt-template.md`.
 
 ## 1. What each provider actually delivers
 
-**OpenAI (`gpt-image-2`) — only three sizes exist:**
+**OpenAI (default `gpt-image-2.6-sunburst`) — `aspectRatio` maps to three sizes:**
 
 | Aspect ratio | Pixels | Use |
 |---|---|---|
@@ -15,8 +15,10 @@ prompt recipe, which lives in `prompt-template.md`.
 | `3:2` | 1536 × 1024 | lying down / horizontal |
 | `2:3` | 1024 × 1536 | **standing character — the default** |
 
-There is no 4K and no 2K. There is no 16:9. Any other ratio requested is
-substituted with the closest one on the list.
+Through `aspectRatio` there is no 4K, no 2K and no 16:9: any other ratio
+requested is substituted with the closest one on the list. An exact `size`
+(`WIDTHxHEIGHT`, multiples of 16, up to 3840 px per edge) bypasses this
+mapping.
 
 **Gemini** honours the requested ratio natively and (on Pro versions) delivers
 higher resolution. When fine detail matters more than composition, it is the
@@ -115,11 +117,12 @@ A 1.80 m character filling the frame with correct margin:
 | 1024×1536, body at 76% of height | ~1170 px | 6.5 | 6-7 px |
 
 That is ~22% of gain, not a game changer. Input fidelity matters more to fine
-detail than this modest resolution increase. [OpenAI documents GPT Image
-2](https://developers.openai.com/api/docs/models/gpt-image-2) as supporting
-high-fidelity image inputs, but the current `create_asset` client does not
-expose `input_fidelity`, so it uses the provider default. Do not claim that
-`high` is enabled. Use `2:3` for the margin and for the subject's proportion,
+detail than this modest resolution increase. The current `create_asset`
+client does not send `input_fidelity`, and [OpenAI's Images API
+reference](https://developers.openai.com/api/reference/resources/images)
+documents it only for `gpt-image-1.5` and `gpt-image-1-mini`, not for the 2.6
+models, so the model's own handling of reference images applies. Do not claim
+that `high` is enabled. Use `2:3` for the margin and for the subject's proportion,
 not expecting a sharpness miracle.
 
 ## 5. Exporting from Blender

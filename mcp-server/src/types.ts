@@ -103,7 +103,10 @@ export const FALLBACK_IMAGE_MODELS = [
   "gemini-3.1-flash-lite-image",
 ] as const;
 
-export const FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2"] as const;
+// gpt-image-2 and its 2026-04-21 snapshot shut down on 2027-02-10; OpenAI names
+// gpt-image-2.6-sunburst or gpt-image-2.6-flare as the replacement.
+// https://developers.openai.com/api/docs/deprecations
+export const FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"] as const;
 
 export type ImageProvider = "gemini" | "openai";
 

@@ -149,6 +149,56 @@ test("createAsset routes OpenAI models to the OpenAI client", async () => {
   }
 });
 
+test("createAsset sends an omitted OpenAI model to gpt-image-2.6-sunburst by default", async () => {
+  const outputDirectory = createTempDirectory();
+  const openaiClient = createFakeClient();
+
+  try {
+    const service = createService(
+      outputDirectory,
+      { OPENAI_API_KEY: "openai-key", IMAGE_PROVIDER: "openai" },
+      {
+        clients: { gemini: createFakeClient(), openai: openaiClient },
+        fetchOpenAIModels: async () => ["gpt-image-2", "gpt-image-2.6-sunburst"],
+      }
+    );
+
+    const response = await service.createAsset({ prompt: "a friendly robot" });
+
+    assert.equal(response.success, true, response.error);
+    assert.equal(response.model, "gpt-image-2.6-sunburst");
+    assert.equal(openaiClient.calls.length, 1);
+    assert.equal(openaiClient.calls[0].model, "gpt-image-2.6-sunburst");
+    assert.deepEqual(response.warnings ?? [], []);
+  } finally {
+    removeDirectory(outputDirectory);
+  }
+});
+
+test("OpenAI model discovery failure falls back to gpt-image-2.6-sunburst", async () => {
+  const outputDirectory = createTempDirectory();
+
+  try {
+    const service = createService(
+      outputDirectory,
+      { OPENAI_API_KEY: "openai-key", IMAGE_PROVIDER: "openai" },
+      {
+        clients: { gemini: createFakeClient(), openai: createFakeClient() },
+        fetchOpenAIModels: async () => {
+          throw new Error("network down");
+        },
+      }
+    );
+
+    const modelContext = await service.getModelContext();
+
+    assert.deepEqual(modelContext.availableModels, ["gpt-image-2.6-sunburst"]);
+    assert.equal(modelContext.defaultModel, "gpt-image-2.6-sunburst");
+  } finally {
+    removeDirectory(outputDirectory);
+  }
+});
+
 test("createAsset merges both providers into the available model list", async () => {
   const outputDirectory = createTempDirectory();
 
@@ -230,9 +280,9 @@ test("createAsset reports PROVIDER_NOT_CONFIGURED when the OpenAI key is missing
     assert.equal(response.errorCode, "PROVIDER_NOT_CONFIGURED");
     assert.equal(
       response.error,
-      "Model gpt-image-2 requires openai but OPENAI_API_KEY is not set."
+      "Model gpt-image-2.6-sunburst requires openai but OPENAI_API_KEY is not set."
     );
-    assert.equal(response.model, "gpt-image-2");
+    assert.equal(response.model, "gpt-image-2.6-sunburst");
     assert.equal(response.outputDirectory, service.getOutputDirectory());
     assert.equal(geminiClient.calls.length, 0);
   } finally {

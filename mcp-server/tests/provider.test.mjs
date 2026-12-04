@@ -18,6 +18,7 @@ test("resolveProviderForModel routes OpenAI model families to openai", () => {
 test("retiredOpenAIModelError names the DALL-E shutdown and leaves gpt-image alone", () => {
   assert.match(retiredOpenAIModelError("dall-e-3"), /2026-05-12/);
   assert.match(retiredOpenAIModelError("  DALL-E-2  "), /dall-e-2/i);
+  assert.match(retiredOpenAIModelError("dall-e-3"), /such as gpt-image-2\.6-sunburst\./);
   assert.equal(retiredOpenAIModelError("gpt-image-2"), undefined);
   assert.equal(resolveProviderForModel("dall-e-3"), "gemini");
 });
@@ -76,7 +77,8 @@ test("createRuntimeConfig falls back to built-in defaults", () => {
   const config = createRuntimeConfig({ GEMINI_API_KEY: "gemini-key" });
 
   assert.equal(config.openaiApiKey, "");
-  assert.equal(config.openaiDefaultModel, "gpt-image-2");
+  // gpt-image-2 shuts down on 2027-02-10, so it must not be the built-in default.
+  assert.equal(config.openaiDefaultModel, "gpt-image-2.6-sunburst");
   assert.equal(config.geminiDefaultModel, "gemini-3-pro-image");
   assert.equal(config.defaultProvider, "gemini");
 });

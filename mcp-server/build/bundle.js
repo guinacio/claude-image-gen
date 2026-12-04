@@ -67826,7 +67826,7 @@ var FALLBACK_IMAGE_MODELS = [
   "gemini-3-pro-image",
   "gemini-3.1-flash-lite-image"
 ];
-var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2"];
+var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"];
 var DEFAULT_REQUEST_TIMEOUT_MS = 6e4;
 var DEFAULT_LOG_LEVEL = "info";
 
@@ -92850,7 +92850,7 @@ function retiredOpenAIModelError(model) {
   if (!RETIRED_OPENAI_MODEL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
     return void 0;
   }
-  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.`;
+  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.6-sunburst.`;
 }
 function resolveProviderForModel(model) {
   const normalized = model.trim().toLowerCase();

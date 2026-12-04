@@ -77,6 +77,9 @@ export const FALLBACK_IMAGE_MODELS = [
     "gemini-3-pro-image",
     "gemini-3.1-flash-lite-image",
 ];
-export const FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2"];
+// gpt-image-2 and its 2026-04-21 snapshot shut down on 2027-02-10; OpenAI names
+// gpt-image-2.6-sunburst or gpt-image-2.6-flare as the replacement.
+// https://developers.openai.com/api/docs/deprecations
+export const FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"];
 export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
 export const DEFAULT_LOG_LEVEL = "info";

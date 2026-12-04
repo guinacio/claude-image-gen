@@ -38652,7 +38652,7 @@ var FALLBACK_IMAGE_MODELS = [
   "gemini-3-pro-image",
   "gemini-3.1-flash-lite-image"
 ];
-var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2"];
+var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"];
 var DEFAULT_REQUEST_TIMEOUT_MS = 6e4;
 var DEFAULT_LOG_LEVEL = "info";
 
@@ -63676,7 +63676,7 @@ function retiredOpenAIModelError(model) {
   if (!RETIRED_OPENAI_MODEL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
     return void 0;
   }
-  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.`;
+  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.6-sunburst.`;
 }
 function resolveProviderForModel(model) {
   const normalized = model.trim().toLowerCase();
@@ -78734,7 +78734,7 @@ Environment:
   GEMINI_API_KEY             Your Gemini API key (at least one required)
   OPENAI_API_KEY             Your OpenAI API key (at least one required)
   GEMINI_DEFAULT_MODEL       Preferred default model (optional)
-  OPENAI_DEFAULT_MODEL       Preferred default OpenAI model (optional, default gpt-image-2)
+  OPENAI_DEFAULT_MODEL       Preferred default OpenAI model (optional, default gpt-image-2.6-sunburst)
   IMAGE_PROVIDER             gemini or openai \u2014 provider used when --model is omitted (optional)
   REQUEST_TIMEOUT_MS         Request timeout in milliseconds, both providers (optional;
                              GEMINI_REQUEST_TIMEOUT_MS is still read when unset)
@@ -78744,7 +78744,7 @@ Environment:
 Examples:
   node build/cli.bundle.js -p "A sunset over mountains" -o "./sunset.png"
   node build/cli.bundle.js --prompt "Hero image for tech startup" --aspect-ratio "16:9"
-  node build/cli.bundle.js -p "Product photo" --model gpt-image-2 -o "./product.png"
+  node build/cli.bundle.js -p "Product photo" --model gpt-image-2.6-flare -o "./product.png"
   node build/cli.bundle.js -p "Logo variant" -r "./ref1.png,./ref2.png" -r "./ref3.png"
   node build/cli.bundle.js -p "A lantern swaying, looping back to the start" --model gpt-image-2.6-sunburst -f gif --frame-count 12
 `);

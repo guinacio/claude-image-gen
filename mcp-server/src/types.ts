@@ -110,7 +110,14 @@ export const FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"] as const;
 
 export type ImageProvider = "gemini" | "openai";
 
-export const DEFAULT_REQUEST_TIMEOUT_MS = 60_000;
+// Measured on 2026-12-24: gpt-image-2.6-sunburst took 30 to 60 s for 1024x1024,
+// and 60.2 s on a detailed scene, so a 60 s limit aborts normal requests on the
+// default model. 180 s also covers SVG and stays under the 240 s at which Claude
+// Desktop stops a tool call.
+export const DEFAULT_REQUEST_TIMEOUT_MS = 180_000;
+// Listing models is quick, so it must not spend the whole generation allowance
+// when the endpoint hangs: both happen inside the same tool call.
+export const MODEL_DISCOVERY_TIMEOUT_MS = 60_000;
 export const DEFAULT_LOG_LEVEL = "info";
 
 export type GeminiModel = string;

@@ -55,13 +55,13 @@ media-pipeline-cli --prompt "Your detailed image description" --output "./path/t
 | --model, -m | No | provider default | Model to use; routes the provider (gpt-image* → OpenAI, others → Gemini). dall-e* shut down on 2026-05-12 and is rejected |
 | --reference-images, -r | No | - | Reference image paths (PNG/JPEG/WebP, repeatable or comma-separated, max 5) |
 | --mask | No | - | PNG mask marking the region to repaint; OpenAI only, requires --reference-images |
-| --background, -b | No | provider default | auto, transparent or opaque; OpenAI only. `gpt-image-2` refuses `transparent` and is rejected before the request is sent; for other models the API decides |
+| --background, -b | No | provider default | auto, transparent or opaque; OpenAI only. Both 2.6 models accept `transparent` and return a PNG with real alpha (checked 2026-12-24). `gpt-image-2` refuses it and is rejected before the request is sent; for other models the API decides |
 | --output-format, -f | No | provider default | png, jpeg, webp, gif (animated) or svg (vector); OpenAI only. Only png and webp take a transparent background; svg cannot be combined with --reference-images, and gif cannot be combined with --mask |
 | --complexity | No | model default | low, medium or high planning effort, separate from quality; OpenAI only. The 2.6 models default to high |
 | --frame-count | No | 9 | GIF frames, 2–16; requires --output-format gif. The frames share one sheet limited to 3840 px per edge and to 3840x2160 worth of pixels, so 16 frames need --size 720x720 or smaller (1024x1024 and 960x960 were refused, 720x720 worked) |
 | --size | No | from --aspect-ratio | Exact OpenAI size, WIDTHxHEIGHT or auto, overriding --aspect-ratio. Refused unless both sides are multiples of 16, neither edge exceeds 3840, and the ratio is between 1:3 and 3:1 |
 | --frame-duration-ms | No | 200 | Delay per GIF frame, 20–2000 ms; requires --output-format gif |
-| --svg-model | Depends on the account | - | Model that turns the reference image into the SVG, such as `gpt-5.5`; requires --output-format svg. Accounts with SVG model selection must pass it (the API answers "SVG generation requires 'svg.model'"); accounts without it must leave it out. SVG took about 2.5 minutes in testing, so pass `--timeout-ms 180000`. Claude Desktop stops a tool call at 240 seconds |
+| --svg-model | Depends on the account | - | Model that turns the reference image into the SVG, such as `gpt-5.5`; requires --output-format svg. Accounts with SVG model selection must pass it (the API answers "SVG generation requires 'svg.model'"); accounts without it must leave it out. SVG took about 2.5 minutes in testing, so do not set `--timeout-ms` below the 180000 default. Claude Desktop stops a tool call at 240 seconds |
 | --svg-reasoning-effort | No | author model default | none, minimal, low, medium, high, xhigh or max; requires --svg-model |
 | --output-dir, -d | No | current directory | Output directory |
 
@@ -74,7 +74,7 @@ media-pipeline-cli --prompt "Your detailed image description" --output "./path/t
 | GEMINI_DEFAULT_MODEL | No | Preferred default Gemini model |
 | OPENAI_DEFAULT_MODEL | No | Preferred default OpenAI model (default: gpt-image-2.6-sunburst) |
 | IMAGE_PROVIDER | No | gemini or openai — provider used when --model is omitted |
-| REQUEST_TIMEOUT_MS | No | Request timeout in milliseconds for both providers (default 60000). GEMINI_REQUEST_TIMEOUT_MS is still read when this is unset. Use 180000 for SVG |
+| REQUEST_TIMEOUT_MS | No | Request timeout in milliseconds for both providers (default 180000). GEMINI_REQUEST_TIMEOUT_MS is still read when this is unset. Do not go below 180000 for SVG |
 | MEDIA_PIPELINE_LOG_LEVEL | No | Logging level for stderr diagnostics |
 
 ### Output

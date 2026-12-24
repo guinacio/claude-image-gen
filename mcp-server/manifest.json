@@ -86,8 +86,8 @@
     "GEMINI_REQUEST_TIMEOUT_MS": {
       "type": "number",
       "title": "Request Timeout (ms)",
-      "description": "Maximum time to wait for image generation, for both Gemini and OpenAI. Claude Desktop stops a tool call at 240 seconds, so this setting stops there too. SVG generation took about 2.5 minutes in testing; raise this above the 60 second default for that.",
-      "default": 60000,
+      "description": "Maximum time to wait for image generation, for both Gemini and OpenAI. Claude Desktop stops a tool call at 240 seconds, so this setting stops there too. The default gpt-image-2.6-sunburst took up to 60 seconds in testing and SVG generation about 2.5 minutes, so keep this at the 180 second default or higher.",
+      "default": 180000,
       "min": 1000,
       "max": 240000
     },

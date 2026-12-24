@@ -1,5 +1,6 @@
 import test from "node:test";
 import assert from "node:assert/strict";
+import fs from "node:fs";
 import {
   getApiKeyEnvVarForProvider,
   getDefaultModelForProvider,
@@ -89,11 +90,23 @@ test("createRuntimeConfig reads REQUEST_TIMEOUT_MS before the older Gemini-named
     [{ GEMINI_REQUEST_TIMEOUT_MS: "120000" }, 120000],
     [{ REQUEST_TIMEOUT_MS: "300000", GEMINI_REQUEST_TIMEOUT_MS: "120000" }, 300000],
     [{ REQUEST_TIMEOUT_MS: "  ", GEMINI_REQUEST_TIMEOUT_MS: "120000" }, 120000],
-    [{}, 60000],
+    // gpt-image-2.6-sunburst took 60.2 s on a detailed scene (2026-12-24), so the
+    // old 60 s default aborted normal requests on the default model.
+    [{}, 180000],
   ];
 
   for (const [env, expected] of cases) {
     const config = createRuntimeConfig({ GEMINI_API_KEY: "gemini-key", ...env });
     assert.equal(config.requestTimeoutMs, expected, JSON.stringify(env));
   }
+});
+
+test("the Claude Desktop extension ships the same request timeout as the server", () => {
+  const manifest = JSON.parse(
+    fs.readFileSync(new URL("../manifest.json", import.meta.url), "utf8")
+  );
+  const setting = manifest.user_config.GEMINI_REQUEST_TIMEOUT_MS;
+
+  assert.equal(setting.default, createRuntimeConfig({}).requestTimeoutMs);
+  assert.ok(setting.default <= setting.max);
 });

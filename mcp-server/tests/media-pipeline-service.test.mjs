@@ -611,3 +611,43 @@ test("createAsset reports an explicit size instead of the aspect ratio it replac
     removeDirectory(outputDirectory);
   }
 });
+
+test("model discovery is capped at 60 s without shortening the generation timeout", async () => {
+  for (const [env, discoveryTimeout, generationTimeout] of [
+    [{}, 60_000, 180_000],
+    [{ REQUEST_TIMEOUT_MS: "5000" }, 5_000, 5_000],
+  ]) {
+    const outputDirectory = createTempDirectory();
+    const openaiClient = createFakeClient();
+    const discoveryTimeouts = [];
+    const discover = (models) => async (_apiKey, timeoutMs) => {
+      discoveryTimeouts.push(timeoutMs);
+      return models;
+    };
+
+    try {
+      const service = createService(
+        outputDirectory,
+        {
+          GEMINI_API_KEY: "gemini-key",
+          OPENAI_API_KEY: "openai-key",
+          IMAGE_PROVIDER: "openai",
+          ...env,
+        },
+        {
+          clients: { openai: openaiClient },
+          fetchGeminiModels: discover(["gemini-3-pro-image"]),
+          fetchOpenAIModels: discover(["gpt-image-2.6-sunburst"]),
+        }
+      );
+
+      const result = await service.createAsset({ prompt: "a fox" });
+
+      assert.equal(result.success, true);
+      assert.deepEqual(discoveryTimeouts, [discoveryTimeout, discoveryTimeout]);
+      assert.equal(openaiClient.calls[0].timeoutMs, generationTimeout);
+    } finally {
+      removeDirectory(outputDirectory);
+    }
+  }
+});

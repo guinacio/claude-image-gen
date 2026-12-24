@@ -22,6 +22,7 @@ export declare class MediaPipelineService {
     private cachedModelContext;
     constructor(config: RuntimeConfig, logger: Logger, modelCacheTtlMs?: number, overrides?: MediaPipelineServiceOverrides);
     getOutputDirectory(): string;
+    private getDiscoveryTimeoutMs;
     private discoverGeminiModels;
     private getOpenAIFallbackModels;
     private discoverOpenAIModels;

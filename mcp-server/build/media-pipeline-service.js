@@ -5,7 +5,7 @@ import { detectPngTransparency, loadReferenceImages, MAX_MASK_BYTES, } from "./r
 import { pathToFileURL } from "node:url";
 import { getApiKeyEnvVarForProvider, getDefaultModelForProvider, resolveProviderForModel, retiredOpenAIModelError, } from "./provider.js";
 import { formatErrorMessage, getFallbackImageModels, resolveDefaultModel, } from "./runtime.js";
-import { FALLBACK_OPENAI_IMAGE_MODELS } from "./types.js";
+import { FALLBACK_OPENAI_IMAGE_MODELS, MODEL_DISCOVERY_TIMEOUT_MS, } from "./types.js";
 export class MediaPipelineService {
     config;
     logger;
@@ -42,11 +42,14 @@ export class MediaPipelineService {
     getOutputDirectory() {
         return this.imageStorage.getOutputDirectory();
     }
+    getDiscoveryTimeoutMs() {
+        return Math.min(this.config.requestTimeoutMs, MODEL_DISCOVERY_TIMEOUT_MS);
+    }
     async discoverGeminiModels() {
         const warnings = [];
         try {
             this.logger.debug("Refreshing image model list from Gemini API");
-            const discoveredModels = await this.fetchGeminiModels(this.config.geminiApiKey, this.config.requestTimeoutMs);
+            const discoveredModels = await this.fetchGeminiModels(this.config.geminiApiKey, this.getDiscoveryTimeoutMs());
             if (discoveredModels.length === 0) {
                 warnings.push("Gemini model discovery returned no image-capable models; using fallback defaults.");
                 return {
@@ -81,7 +84,7 @@ export class MediaPipelineService {
         const warnings = [];
         try {
             this.logger.debug("Refreshing image model list from OpenAI API");
-            const discoveredModels = await this.fetchOpenAIModels(this.config.openaiApiKey, this.config.requestTimeoutMs);
+            const discoveredModels = await this.fetchOpenAIModels(this.config.openaiApiKey, this.getDiscoveryTimeoutMs());
             if (discoveredModels.length === 0) {
                 warnings.push("OpenAI model discovery returned no image-capable models; using fallback defaults.");
                 return { models: this.getOpenAIFallbackModels(), warnings };

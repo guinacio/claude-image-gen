@@ -43,7 +43,8 @@ export declare const GIF_FRAME_DURATION_MS_RANGE: {
 export declare const FALLBACK_IMAGE_MODELS: readonly ["gemini-3-pro-image", "gemini-3.1-flash-lite-image"];
 export declare const FALLBACK_OPENAI_IMAGE_MODELS: readonly ["gpt-image-2.6-sunburst"];
 export type ImageProvider = "gemini" | "openai";
-export declare const DEFAULT_REQUEST_TIMEOUT_MS = 60000;
+export declare const DEFAULT_REQUEST_TIMEOUT_MS = 180000;
+export declare const MODEL_DISCOVERY_TIMEOUT_MS = 60000;
 export declare const DEFAULT_LOG_LEVEL = "info";
 export type GeminiModel = string;
 export type LogLevel = "error" | "warn" | "info" | "debug";

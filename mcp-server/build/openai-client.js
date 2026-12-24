@@ -1,6 +1,6 @@
 import { basename } from "node:path";
 import OpenAI, { toFile } from "openai";
-import { ALPHA_CAPABLE_OUTPUT_FORMATS, DEFAULT_REQUEST_TIMEOUT_MS, } from "./types.js";
+import { ALPHA_CAPABLE_OUTPUT_FORMATS, MODEL_DISCOVERY_TIMEOUT_MS, } from "./types.js";
 const OPENAI_IMAGE_MODEL_PATTERN = /^gpt-image/;
 const ASPECT_RATIO_SIZES = {
     "1:1": { size: "1024x1024", deliveredRatio: "1:1" },
@@ -102,8 +102,11 @@ export function checkFormatSpecificOptions(input) {
  * Verified as of 2026-08:
  *   gpt-image-2  background: "transparent"  -> 400, entry below
  *   gpt-image-2  no background/outputFormat -> works, on both generate and edit
- * Not verified on any model: mask, outputFormat other than the gif and svg
- * cases covered by their own tests, and background auto/opaque.
+ * Verified on 2026-12-24, generate endpoint, PNG with a real alpha channel:
+ *   gpt-image-2.6-sunburst  background: "transparent"  -> works
+ *   gpt-image-2.6-flare     background: "transparent"  -> works
+ * Not verified on any model: mask, webp and jpeg output, and background
+ * auto/opaque.
  * dall-e models shut down on 2026-05-12 and are rejected before routing.
  */
 const OBSERVED_MODEL_REJECTIONS = [
@@ -149,7 +152,7 @@ export function describeOpenAIFailure(error) {
  * Fetches the image-capable model ids exposed by the OpenAI API.
  * Throws on failure so callers can decide how to fall back.
  */
-export async function fetchOpenAIImageModels(apiKey, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
+export async function fetchOpenAIImageModels(apiKey, timeoutMs = MODEL_DISCOVERY_TIMEOUT_MS) {
     const client = new OpenAI({ apiKey, timeout: timeoutMs, maxRetries: 0 });
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);

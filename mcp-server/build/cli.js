@@ -41,7 +41,7 @@ Environment:
   GEMINI_DEFAULT_MODEL       Preferred default model (optional)
   OPENAI_DEFAULT_MODEL       Preferred default OpenAI model (optional, default gpt-image-2.6-sunburst)
   IMAGE_PROVIDER             gemini or openai — provider used when --model is omitted (optional)
-  REQUEST_TIMEOUT_MS         Request timeout in milliseconds, both providers (optional;
+  REQUEST_TIMEOUT_MS         Request timeout in milliseconds, both providers (optional, default 180000;
                              GEMINI_REQUEST_TIMEOUT_MS is still read when unset)
   IMAGE_OUTPUT_DIR           Default output directory (overridden by --output-dir)
   MEDIA_PIPELINE_LOG_LEVEL   Logging level for stderr diagnostics (optional)

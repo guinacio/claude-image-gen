@@ -1,11 +1,11 @@
 import { GoogleGenAI } from "@google/genai";
-import { DEFAULT_REQUEST_TIMEOUT_MS } from "./types.js";
+import { MODEL_DISCOVERY_TIMEOUT_MS } from "./types.js";
 /**
  * Fetches all image-capable Gemini models from the API.
  * The SDK returns a pager, so we iterate the full result set instead of
  * relying on the first page only.
  */
-export async function fetchImageModels(apiKey, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
+export async function fetchImageModels(apiKey, timeoutMs = MODEL_DISCOVERY_TIMEOUT_MS) {
     const ai = new GoogleGenAI({ apiKey });
     const controller = new AbortController();
     const timeoutId = setTimeout(() => controller.abort(), timeoutMs);

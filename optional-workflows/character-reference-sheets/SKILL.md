@@ -65,10 +65,10 @@ The prompt says **what to add** and **what to preserve**. Never what the body is
 
 | | |
 |---|---|
-| Model | `gpt-image-2` |
+| Model | `gpt-image-2.6-sunburst` (the OpenAI default) |
 | Aspect ratio | `2:3` for a standing character · `1:1` for an isolated garment or prop |
 | Quality | Provider default — the current `create_asset` client does not expose `quality` |
-| `input_fidelity` | Provider default — the current client does not expose this option. [OpenAI documents GPT Image 2](https://developers.openai.com/api/docs/models/gpt-image-2) as supporting high-fidelity image inputs, but this workflow does not explicitly request `high` |
+| `input_fidelity` | Not sent — the current client does not expose this option, and [OpenAI's Images API reference](https://developers.openai.com/api/reference/resources/images) documents it for `gpt-image-1.5` and `gpt-image-1-mini` only, not for the 2.6 models |
 | References | 2 to 4, base image **first** |
 | Turnarounds | never in a single image — one view per call |
 

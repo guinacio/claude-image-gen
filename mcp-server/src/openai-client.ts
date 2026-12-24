@@ -2,7 +2,7 @@ import { basename } from "node:path";
 import OpenAI, { toFile } from "openai";
 import {
   ALPHA_CAPABLE_OUTPUT_FORMATS,
-  DEFAULT_REQUEST_TIMEOUT_MS,
+  MODEL_DISCOVERY_TIMEOUT_MS,
 } from "./types.js";
 import type {
   AspectRatio,
@@ -173,8 +173,11 @@ export interface ObservedRejection {
  * Verified as of 2026-08:
  *   gpt-image-2  background: "transparent"  -> 400, entry below
  *   gpt-image-2  no background/outputFormat -> works, on both generate and edit
- * Not verified on any model: mask, outputFormat other than the gif and svg
- * cases covered by their own tests, and background auto/opaque.
+ * Verified on 2026-12-24, generate endpoint, PNG with a real alpha channel:
+ *   gpt-image-2.6-sunburst  background: "transparent"  -> works
+ *   gpt-image-2.6-flare     background: "transparent"  -> works
+ * Not verified on any model: mask, webp and jpeg output, and background
+ * auto/opaque.
  * dall-e models shut down on 2026-05-12 and are rejected before routing.
  */
 const OBSERVED_MODEL_REJECTIONS: readonly ObservedRejection[] = [
@@ -239,7 +242,7 @@ export function describeOpenAIFailure(error: unknown): {
  */
 export async function fetchOpenAIImageModels(
   apiKey: string,
-  timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS
+  timeoutMs: number = MODEL_DISCOVERY_TIMEOUT_MS
 ): Promise<string[]> {
   const client = new OpenAI({ apiKey, timeout: timeoutMs, maxRetries: 0 });
   const controller = new AbortController();

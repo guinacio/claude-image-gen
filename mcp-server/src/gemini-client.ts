@@ -1,5 +1,5 @@
 import { GoogleGenAI } from "@google/genai";
-import { DEFAULT_REQUEST_TIMEOUT_MS } from "./types.js";
+import { MODEL_DISCOVERY_TIMEOUT_MS } from "./types.js";
 import type {
   GenerateImageInput,
   GenerateImageResult,
@@ -14,7 +14,7 @@ import type {
  */
 export async function fetchImageModels(
   apiKey: string,
-  timeoutMs: number = DEFAULT_REQUEST_TIMEOUT_MS
+  timeoutMs: number = MODEL_DISCOVERY_TIMEOUT_MS
 ): Promise<string[]> {
   const ai = new GoogleGenAI({ apiKey });
   const controller = new AbortController();

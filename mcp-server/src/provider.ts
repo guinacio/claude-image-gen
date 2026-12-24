@@ -15,7 +15,7 @@ export function retiredOpenAIModelError(model: string): string | undefined {
     return undefined;
   }
 
-  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.`;
+  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.6-sunburst.`;
 }
 
 export function resolveProviderForModel(model: string): ImageProvider {

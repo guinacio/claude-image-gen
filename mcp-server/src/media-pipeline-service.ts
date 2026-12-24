@@ -19,7 +19,10 @@ import {
   resolveDefaultModel,
 } from "./runtime.js";
 import type { Logger } from "./runtime.js";
-import { FALLBACK_OPENAI_IMAGE_MODELS } from "./types.js";
+import {
+  FALLBACK_OPENAI_IMAGE_MODELS,
+  MODEL_DISCOVERY_TIMEOUT_MS,
+} from "./types.js";
 import type {
   CreateAssetRequest,
   CreateAssetResponse,
@@ -90,6 +93,10 @@ export class MediaPipelineService {
     return this.imageStorage.getOutputDirectory();
   }
 
+  private getDiscoveryTimeoutMs(): number {
+    return Math.min(this.config.requestTimeoutMs, MODEL_DISCOVERY_TIMEOUT_MS);
+  }
+
   private async discoverGeminiModels(): Promise<ProviderDiscovery> {
     const warnings: string[] = [];
 
@@ -97,7 +104,7 @@ export class MediaPipelineService {
       this.logger.debug("Refreshing image model list from Gemini API");
       const discoveredModels = await this.fetchGeminiModels(
         this.config.geminiApiKey,
-        this.config.requestTimeoutMs
+        this.getDiscoveryTimeoutMs()
       );
 
       if (discoveredModels.length === 0) {
@@ -141,7 +148,7 @@ export class MediaPipelineService {
       this.logger.debug("Refreshing image model list from OpenAI API");
       const discoveredModels = await this.fetchOpenAIModels(
         this.config.openaiApiKey,
-        this.config.requestTimeoutMs
+        this.getDiscoveryTimeoutMs()
       );
 
       if (discoveredModels.length === 0) {

@@ -149,6 +149,56 @@ test("createAsset routes OpenAI models to the OpenAI client", async () => {
   }
 });
 
+test("createAsset sends an omitted OpenAI model to gpt-image-2.6-sunburst by default", async () => {
+  const outputDirectory = createTempDirectory();
+  const openaiClient = createFakeClient();
+
+  try {
+    const service = createService(
+      outputDirectory,
+      { OPENAI_API_KEY: "openai-key", IMAGE_PROVIDER: "openai" },
+      {
+        clients: { gemini: createFakeClient(), openai: openaiClient },
+        fetchOpenAIModels: async () => ["gpt-image-2", "gpt-image-2.6-sunburst"],
+      }
+    );
+
+    const response = await service.createAsset({ prompt: "a friendly robot" });
+
+    assert.equal(response.success, true, response.error);
+    assert.equal(response.model, "gpt-image-2.6-sunburst");
+    assert.equal(openaiClient.calls.length, 1);
+    assert.equal(openaiClient.calls[0].model, "gpt-image-2.6-sunburst");
+    assert.deepEqual(response.warnings ?? [], []);
+  } finally {
+    removeDirectory(outputDirectory);
+  }
+});
+
+test("OpenAI model discovery failure falls back to gpt-image-2.6-sunburst", async () => {
+  const outputDirectory = createTempDirectory();
+
+  try {
+    const service = createService(
+      outputDirectory,
+      { OPENAI_API_KEY: "openai-key", IMAGE_PROVIDER: "openai" },
+      {
+        clients: { gemini: createFakeClient(), openai: createFakeClient() },
+        fetchOpenAIModels: async () => {
+          throw new Error("network down");
+        },
+      }
+    );
+
+    const modelContext = await service.getModelContext();
+
+    assert.deepEqual(modelContext.availableModels, ["gpt-image-2.6-sunburst"]);
+    assert.equal(modelContext.defaultModel, "gpt-image-2.6-sunburst");
+  } finally {
+    removeDirectory(outputDirectory);
+  }
+});
+
 test("createAsset merges both providers into the available model list", async () => {
   const outputDirectory = createTempDirectory();
 
@@ -230,9 +280,9 @@ test("createAsset reports PROVIDER_NOT_CONFIGURED when the OpenAI key is missing
     assert.equal(response.errorCode, "PROVIDER_NOT_CONFIGURED");
     assert.equal(
       response.error,
-      "Model gpt-image-2 requires openai but OPENAI_API_KEY is not set."
+      "Model gpt-image-2.6-sunburst requires openai but OPENAI_API_KEY is not set."
     );
-    assert.equal(response.model, "gpt-image-2");
+    assert.equal(response.model, "gpt-image-2.6-sunburst");
     assert.equal(response.outputDirectory, service.getOutputDirectory());
     assert.equal(geminiClient.calls.length, 0);
   } finally {
@@ -559,5 +609,45 @@ test("createAsset reports an explicit size instead of the aspect ratio it replac
     assert.equal(openaiClient.calls[0].size, "1536x864");
   } finally {
     removeDirectory(outputDirectory);
+  }
+});
+
+test("model discovery is capped at 60 s without shortening the generation timeout", async () => {
+  for (const [env, discoveryTimeout, generationTimeout] of [
+    [{}, 60_000, 180_000],
+    [{ REQUEST_TIMEOUT_MS: "5000" }, 5_000, 5_000],
+  ]) {
+    const outputDirectory = createTempDirectory();
+    const openaiClient = createFakeClient();
+    const discoveryTimeouts = [];
+    const discover = (models) => async (_apiKey, timeoutMs) => {
+      discoveryTimeouts.push(timeoutMs);
+      return models;
+    };
+
+    try {
+      const service = createService(
+        outputDirectory,
+        {
+          GEMINI_API_KEY: "gemini-key",
+          OPENAI_API_KEY: "openai-key",
+          IMAGE_PROVIDER: "openai",
+          ...env,
+        },
+        {
+          clients: { openai: openaiClient },
+          fetchGeminiModels: discover(["gemini-3-pro-image"]),
+          fetchOpenAIModels: discover(["gpt-image-2.6-sunburst"]),
+        }
+      );
+
+      const result = await service.createAsset({ prompt: "a fox" });
+
+      assert.equal(result.success, true);
+      assert.deepEqual(discoveryTimeouts, [discoveryTimeout, discoveryTimeout]);
+      assert.equal(openaiClient.calls[0].timeoutMs, generationTimeout);
+    } finally {
+      removeDirectory(outputDirectory);
+    }
   }
 });

@@ -142,6 +142,9 @@ test("findObservedRejection does not generalise to unrecorded models", () => {
     "gpt-image-2.5-sunburst",
     "gpt-image-2.5-flare",
     "gpt-image-2.5-flare-2026-09-08",
+    // Both returned a PNG with a real alpha channel on 2026-12-24.
+    "gpt-image-2.6-sunburst",
+    "gpt-image-2.6-flare",
     undefined,
   ]) {
     assert.equal(

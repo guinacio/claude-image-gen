@@ -38652,12 +38652,13 @@ var FALLBACK_IMAGE_MODELS = [
   "gemini-3-pro-image",
   "gemini-3.1-flash-lite-image"
 ];
-var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2"];
-var DEFAULT_REQUEST_TIMEOUT_MS = 6e4;
+var FALLBACK_OPENAI_IMAGE_MODELS = ["gpt-image-2.6-sunburst"];
+var DEFAULT_REQUEST_TIMEOUT_MS = 18e4;
+var MODEL_DISCOVERY_TIMEOUT_MS = 6e4;
 var DEFAULT_LOG_LEVEL = "info";
 
 // build/gemini-client.js
-async function fetchImageModels(apiKey, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
+async function fetchImageModels(apiKey, timeoutMs = MODEL_DISCOVERY_TIMEOUT_MS) {
   const ai = new GoogleGenAI({ apiKey });
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -63086,7 +63087,7 @@ function describeOpenAIFailure(error51) {
   }
   return { error: "OpenAI image generation failed.", internalError };
 }
-async function fetchOpenAIImageModels(apiKey, timeoutMs = DEFAULT_REQUEST_TIMEOUT_MS) {
+async function fetchOpenAIImageModels(apiKey, timeoutMs = MODEL_DISCOVERY_TIMEOUT_MS) {
   const client = new OpenAI({ apiKey, timeout: timeoutMs, maxRetries: 0 });
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
@@ -63676,7 +63677,7 @@ function retiredOpenAIModelError(model) {
   if (!RETIRED_OPENAI_MODEL_PREFIXES.some((prefix) => normalized.startsWith(prefix))) {
     return void 0;
   }
-  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.`;
+  return `Model ${model.trim()} was shut down by OpenAI on 2026-05-12. Use a gpt-image model such as gpt-image-2.6-sunburst.`;
 }
 function resolveProviderForModel(model) {
   const normalized = model.trim().toLowerCase();
@@ -63725,11 +63726,14 @@ var MediaPipelineService = class {
   getOutputDirectory() {
     return this.imageStorage.getOutputDirectory();
   }
+  getDiscoveryTimeoutMs() {
+    return Math.min(this.config.requestTimeoutMs, MODEL_DISCOVERY_TIMEOUT_MS);
+  }
   async discoverGeminiModels() {
     const warnings = [];
     try {
       this.logger.debug("Refreshing image model list from Gemini API");
-      const discoveredModels = await this.fetchGeminiModels(this.config.geminiApiKey, this.config.requestTimeoutMs);
+      const discoveredModels = await this.fetchGeminiModels(this.config.geminiApiKey, this.getDiscoveryTimeoutMs());
       if (discoveredModels.length === 0) {
         warnings.push("Gemini model discovery returned no image-capable models; using fallback defaults.");
         return {
@@ -63763,7 +63767,7 @@ var MediaPipelineService = class {
     const warnings = [];
     try {
       this.logger.debug("Refreshing image model list from OpenAI API");
-      const discoveredModels = await this.fetchOpenAIModels(this.config.openaiApiKey, this.config.requestTimeoutMs);
+      const discoveredModels = await this.fetchOpenAIModels(this.config.openaiApiKey, this.getDiscoveryTimeoutMs());
       if (discoveredModels.length === 0) {
         warnings.push("OpenAI model discovery returned no image-capable models; using fallback defaults.");
         return { models: this.getOpenAIFallbackModels(), warnings };
@@ -78596,12 +78600,12 @@ var createAssetInputSchema = {
     background: {
       type: "string",
       enum: [...IMAGE_BACKGROUNDS],
-      description: 'Background handling for the generated image. Use transparent to get a cut-out subject with an alpha channel, which requires a png or webp outputFormat; when outputFormat is omitted, png is selected automatically. OpenAI models only \u2014 Gemini models reject it. Verified: gpt-image-2 refuses transparent (400 "Transparent background is not supported for this model"), and that combination is rejected before the request is sent. Whether other models accept transparent, and whether any model accepts auto or opaque, has not been verified.'
+      description: 'Background handling for the generated image. Use transparent to get a cut-out subject with an alpha channel, which requires a png or webp outputFormat; when outputFormat is omitted, png is selected automatically. OpenAI models only \u2014 Gemini models reject it. Verified: gpt-image-2 refuses transparent (400 "Transparent background is not supported for this model"), and that combination is rejected before the request is sent. Verified on 2026-12-24: gpt-image-2.6-sunburst and gpt-image-2.6-flare accept transparent and return a PNG with a real alpha channel. The subject came back at about 253 of 255 alpha rather than fully opaque. Other models, webp output, and auto or opaque have not been verified.'
     },
     outputFormat: {
       type: "string",
       enum: [...IMAGE_OUTPUT_FORMATS],
-      description: "Encoding of the returned image. Defaults to the provider default. jpeg, gif and svg cannot be combined with a transparent background (OpenAI documents transparency as png or webp only). gif returns an animated GIF, tuned with frameCount and frameDurationMs; describe the motion and how it loops in the prompt. GIF output does not support masks, and reference images for a GIF go to the edit endpoint. svg returns a vector image and is generation-only, so it cannot be combined with referenceImages; it may need svgModel. One verified SVG run took about 2.5 minutes, past the 60 s default timeout and under Claude Desktop's 240 s tool-call limit, so raise REQUEST_TIMEOUT_MS (the CLI flag is --timeout-ms) to 180000 for SVG. OpenAI documents gif and svg for gpt-image-2.6-flare and gpt-image-2.6-sunburst, and GIF may require preview access. Verified on 2026-11-07 with gpt-image-2.6-sunburst. OpenAI models only \u2014 Gemini models reject it. If a model refuses a format, the API's own reason is returned."
+      description: "Encoding of the returned image. Defaults to the provider default. jpeg, gif and svg cannot be combined with a transparent background (OpenAI documents transparency as png or webp only). gif returns an animated GIF, tuned with frameCount and frameDurationMs; describe the motion and how it loops in the prompt. GIF output does not support masks, and reference images for a GIF go to the edit endpoint. svg returns a vector image and is generation-only, so it cannot be combined with referenceImages; it may need svgModel. SVG is slow: one verified run took about 2.5 minutes, within the 180 s default timeout and Claude Desktop's 240 s tool-call limit. If REQUEST_TIMEOUT_MS (the CLI flag is --timeout-ms) is set lower, raise it for SVG. OpenAI documents gif and svg for gpt-image-2.6-flare and gpt-image-2.6-sunburst, and GIF may require preview access. Verified on 2026-11-07 with gpt-image-2.6-sunburst. OpenAI models only \u2014 Gemini models reject it. If a model refuses a format, the API's own reason is returned."
     },
     complexity: {
       type: "string",
@@ -78734,9 +78738,9 @@ Environment:
   GEMINI_API_KEY             Your Gemini API key (at least one required)
   OPENAI_API_KEY             Your OpenAI API key (at least one required)
   GEMINI_DEFAULT_MODEL       Preferred default model (optional)
-  OPENAI_DEFAULT_MODEL       Preferred default OpenAI model (optional, default gpt-image-2)
+  OPENAI_DEFAULT_MODEL       Preferred default OpenAI model (optional, default gpt-image-2.6-sunburst)
   IMAGE_PROVIDER             gemini or openai \u2014 provider used when --model is omitted (optional)
-  REQUEST_TIMEOUT_MS         Request timeout in milliseconds, both providers (optional;
+  REQUEST_TIMEOUT_MS         Request timeout in milliseconds, both providers (optional, default 180000;
                              GEMINI_REQUEST_TIMEOUT_MS is still read when unset)
   IMAGE_OUTPUT_DIR           Default output directory (overridden by --output-dir)
   MEDIA_PIPELINE_LOG_LEVEL   Logging level for stderr diagnostics (optional)
@@ -78744,7 +78748,7 @@ Environment:
 Examples:
   node build/cli.bundle.js -p "A sunset over mountains" -o "./sunset.png"
   node build/cli.bundle.js --prompt "Hero image for tech startup" --aspect-ratio "16:9"
-  node build/cli.bundle.js -p "Product photo" --model gpt-image-2 -o "./product.png"
+  node build/cli.bundle.js -p "Product photo" --model gpt-image-2.6-flare -o "./product.png"
   node build/cli.bundle.js -p "Logo variant" -r "./ref1.png,./ref2.png" -r "./ref3.png"
   node build/cli.bundle.js -p "A lantern swaying, looping back to the start" --model gpt-image-2.6-sunburst -f gif --frame-count 12
 `);

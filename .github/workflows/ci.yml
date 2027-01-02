@@ -1,0 +1,81 @@
+name: MCP checks
+
+on:
+  pull_request:
+    branches: [master]
+  push:
+    branches: [master]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  verify:
+    name: Node ${{ matrix.node-version }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        # OpenAI SDK 7.53.0 requires Node >=22, despite the root's
+        # older Node 20 declaration. Exercise supported runtimes here.
+        node-version: ['22.x', '24.x']
+    defaults:
+      run:
+        working-directory: mcp-server
+    env:
+      GEMINI_API_KEY: ''
+      GOOGLE_API_KEY: ''
+      OPENAI_API_KEY: ''
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: ${{ matrix.node-version }}
+          cache: npm
+          cache-dependency-path: mcp-server/package-lock.json
+      - name: Install locked dependencies
+        run: npm ci --no-audit --no-fund
+      - name: Check manifest versions
+        run: npm run check:version
+      - name: Rebuild both distributable entry points
+        run: npm run bundle
+      - name: Run regression tests
+        run: npm test
+      - name: Smoke-test MCP and CLI without provider credentials
+        run: |
+          npm run smoke:test
+          npm run start:cli
+      - name: Check committed build output
+        run: git diff --exit-code -- build/
+      - name: Verify the committed extension archive
+        # The archive stores timestamps, so compare the actual entry bytes,
+        # not a hash of a newly generated ZIP. The suite already checks the
+        # same manifest against the freshly rebuilt bundle.
+        run: |
+          python3 - <<'PY'
+          import hashlib
+          import json
+          import zipfile
+
+          with open("mcpb-contents.json", encoding="utf-8") as f:
+              expected = json.load(f)["files"]
+
+          with zipfile.ZipFile("media-pipeline.mcpb") as archive:
+              entries = [item.filename for item in archive.infolist() if not item.is_dir()]
+              if sorted(entries) != sorted(expected):
+                  raise SystemExit(f"Unexpected MCPB file list: {entries}")
+
+              for name, digest in expected.items():
+                  actual = hashlib.sha256(archive.read(name)).hexdigest()
+                  if actual != digest:
+                      raise SystemExit(f"MCPB content mismatch: {name}")
+
+          print(f"Verified {len(expected)} archived files.")
+          PY
